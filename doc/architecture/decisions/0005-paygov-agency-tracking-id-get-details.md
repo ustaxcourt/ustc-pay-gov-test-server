@@ -101,7 +101,7 @@ Response:
 
 ```json
 {
-  "token": "bab554d730e84da0a5349072845722d5",
+  "token": "<redacted>",
   "paymentRedirect": "https://qa.pay.gov/tcsonline/payment.do?token=bab554d730e84da0a5349072845722d5&tcsAppID=USTAXCOURTPETITION"
 }
 ```
@@ -185,10 +185,13 @@ Specifically, it validates the assumption that transaction state can be recovere
 
 This capability enables future implementation work that may reconcile transactions left in a processing state after:
 
-Lambda timeouts
-Partial persistence failures
-Lost paygov_tracking_id values
+ 
 
+- Lambda timeouts
+- Partial persistence failures
+- Lost paygov_tracking_id values
+
+ 
 without requiring manual support intervention.
 
 ### Acceptance Criteria Review
