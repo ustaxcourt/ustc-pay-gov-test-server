@@ -6,5 +6,4 @@ Routine dependency maintenance:
 
 - Updated npm dependencies and lockfiles.
 - Refreshed Terraform provider lockfiles.
-- Updated Biome schema configuration.
 - Updated accepted-vulnerability tracking and dependency caveat documentation.

@@ -48,7 +48,7 @@ changeset, and git history has the full write-ups of past entries.
 | ------------------------------------------------------------------- | ------------------------------- | -------------------------------------- | ------------ |
 | TypeScript 6 → 7                                                    | Deferred                        | `ts-jest` accepts TypeScript 7         | 2026-11-12   |
 | `babel-plugin-istanbul`, `test-exclude`                             | Override                        | Jest bumps them itself                 | 2026-11-12   |
-| `glob` GHSA-qxr8-q827-836c (moderate)                               | Accepted                        | Jest moves to `glob@^14`               | 2026-12-04   |
+| `glob` GHSA-qxr8-q827-836c (moderate)                               | Accepted                        | Jest moves to `glob@>=14.0.6`               | 2026-12-04   |
 | `minimatch` GHSA-g3hv-75wg-m249 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
 | `minimatch` GHSA-c859-jr93-m5j4 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
 | `deepmerge` GHSA-gcqx-w48m-w2h4 (low)                               | Accepted                        | A fix ships, or `jest-config` drops it | 2026-12-04   |
@@ -92,7 +92,7 @@ changeset, and git history has the full write-ups of past entries.
 
 - **Advisory:** `ignore` patterns do not enforce the same brace expansion limit as
   the primary pattern, allowing excessive processing in crafted glob inputs.
-  Fixed in `14.0.2`.
+  Fixed in `14.0.6`.
 - **Chain (dev-only):** `@jest/reporters`, `jest-config`, `jest-runtime`, and
   `test-exclude`.
 - **Not reachable:** all patterns originate from repository-controlled Jest
@@ -109,7 +109,7 @@ changeset, and git history has the full write-ups of past entries.
 ### GHSA-c859-jr93-m5j4 — minimatch@10.x (moderate), accepted 2026-12-04
 
 - **Advisory:** `minimatch.escape()` may produce patterns that match more or less
-  than the literal input. Fixed in `11.0.1`.
+  than the literal input. Fixed in `11.0.8`.
 - **Chain (dev-only):** via `glob@13.x` and `test-exclude@8.0.0`.
 - **Not reachable:** the repository does not call `minimatch.escape()`
   directly. The affected copies are only used through Jest tooling and
