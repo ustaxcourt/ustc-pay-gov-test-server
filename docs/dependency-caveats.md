@@ -44,14 +44,15 @@ changeset, and git history has the full write-ups of past entries.
 
 ## Current status
 
-| Item | Kind | Revisit when | Last checked |
-| --- | --- | --- | --- |
-| TypeScript 6 → 7 | Deferred | `ts-jest` accepts TypeScript 7 | 2026-11-12 |
-| `babel-plugin-istanbul`, `test-exclude` | Override | Jest bumps them itself | 2026-11-12 |
-| `glob` GHSA-3g3m-2fjr-6pw4 (moderate) | Accepted | Jest moves to `glob@^14` | 2026-11-12 |
-| `minimatch` GHSA-g3hv-75wg-m249 (moderate) | Accepted | With `glob` | 2026-11-12 |
-| `deepmerge` GHSA-gcqx-w48m-w2h4 (low) | Accepted | A fix ships, or `jest-config` drops it | 2026-11-12 |
-| Node 24.22.3 on the Lambda runtime (24.22.1 and 24.22.3 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 24.22.3 | 2026-11-19 |
+| Item                                                                | Kind                            | Revisit when                           | Last checked |
+| ------------------------------------------------------------------- | ------------------------------- | -------------------------------------- | ------------ |
+| TypeScript 6 → 7                                                    | Deferred                        | `ts-jest` accepts TypeScript 7         | 2026-11-12   |
+| `babel-plugin-istanbul`, `test-exclude`                             | Override                        | Jest bumps them itself                 | 2026-11-12   |
+| `glob` GHSA-qxr8-q827-836c (moderate)                               | Accepted                        | Jest moves to `glob@>=14.0.6`               | 2026-12-04   |
+| `minimatch` GHSA-g3hv-75wg-m249 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
+| `minimatch` GHSA-c859-jr93-m5j4 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
+| `deepmerge` GHSA-gcqx-w48m-w2h4 (low)                               | Accepted                        | A fix ships, or `jest-config` drops it | 2026-12-04   |
+| Node 24.22.3 on the Lambda runtime (24.22.1 and 24.22.3 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 24.22.3   | 2026-11-19   |
 
 ---
 
@@ -76,7 +77,7 @@ changeset, and git history has the full write-ups of past entries.
 - **Why it's needed:** Jest still supports Node 18, so it holds these back;
   `test-exclude@8` needs Node ≥ 20, and we run 24.
 - **Why both stay:** `babel-plugin-istanbul@8.0.2` asks for `test-exclude
-  ^7.0.1`, which pulls `glob ^10`. `babel-plugin-istanbul`'s `latest`
+^7.0.1`, which pulls `glob ^10`. `babel-plugin-istanbul`'s `latest`
   dist-tag is still `8.0.0`, so without the override npm resolves the older
   release. (The `glob` override was dropped 2026-10-21; Jest now asks for
   `^13.0.6` itself.)
@@ -87,24 +88,34 @@ changeset, and git history has the full write-ups of past entries.
 
 ## Accepted vulnerabilities
 
-### GHSA-3g3m-2fjr-6pw4 — glob@13.0.7 (moderate), accepted 2026-11-10
+### GHSA-qxr8-q827-836c — glob@13.x (moderate), accepted 2026-12-04
 
-- **Advisory:** an `AbortSignal` doesn't stop a glob walk, so traversal
-  continues after the caller's timeout. Fixed in `14.0.2`.
+- **Advisory:** `ignore` patterns do not enforce the same brace expansion limit as
+  the primary pattern, allowing excessive processing in crafted glob inputs.
+  Fixed in `14.0.6`.
 - **Chain (dev-only):** `@jest/reporters`, `jest-config`, `jest-runtime`, and
-  `ts-jest` → `@jest/transform` → `babel-plugin-istanbul` → `test-exclude`.
-  All ask for `^13.0.6`, so the only fix is a major override under Jest.
-- **Not reachable:** none of those four callers passes a `signal` (checked with
-  `grep -n signal` over their entry files, 2026-11-10), and their patterns come
-  from repo config.
+  `test-exclude`.
+- **Not reachable:** all patterns originate from repository-controlled Jest
+  configuration. No caller passes untrusted glob patterns.
 
-### GHSA-g3hv-75wg-m249 — minimatch@10.2.6 (moderate), accepted 2026-11-10
+### GHSA-g3hv-75wg-m249 — minimatch@10.x (moderate), accepted 2026-11-10
 
 - **Advisory:** a crafted pattern can blow up brace expansion (DoS). Fixed in
   `11.0.1`.
 - **Chain (dev-only):** `glob@13.0.7` and `test-exclude@8.0.0`, both on `^10`.
 - **Not reachable:** the only patterns are Jest's `testMatch` and coverage
   globs from this repo's config.
+
+### GHSA-c859-jr93-m5j4 — minimatch@10.x (moderate), accepted 2026-12-04
+
+- **Advisory:** `minimatch.escape()` may produce patterns that match more or less
+  than the literal input. Fixed in `11.0.8`.
+- **Chain (dev-only):** via `glob@13.x` and `test-exclude@8.0.0`.
+- **Not reachable:** the repository does not call `minimatch.escape()`
+  directly. The affected copies are only used through Jest tooling and
+  repository-controlled glob configuration.
+- **Revisit:** together with GHSA-g3hv-75wg-m249 when Jest moves to a
+  `glob`/`minimatch` version that includes the fix.
 
 ### GHSA-gcqx-w48m-w2h4 — deepmerge@4.3.1 (low), accepted 2026-11-10
 
@@ -201,6 +212,10 @@ Things that cost time once. Check them on every pass.
 ## History
 
 One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
+
+- **Week of 2026-11-23 (PAY-511):** in-range dependency refresh; AWS provider
+  6.73.0 → 6.74.0; accepted new advisory GHSA-c859-jr93-m5j4 (`minimatch`) and
+  updated the `glob` advisory tracking to GHSA-qxr8-q827-836c.
 
 - **Week of 2026-11-16 (PAY-508):** in-range lock refresh (`@aws-sdk/client-s3`,
   `fast-xml-parser`, `router` 2.3.0, `encodeurl` 2.0.3); `.nvmrc` → 24.22.3
