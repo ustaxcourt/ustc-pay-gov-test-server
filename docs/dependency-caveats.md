@@ -44,15 +44,14 @@ changeset, and git history has the full write-ups of past entries.
 
 ## Current status
 
-| Item                                                                | Kind                            | Revisit when                           | Last checked |
-| ------------------------------------------------------------------- | ------------------------------- | -------------------------------------- | ------------ |
-| TypeScript 6 → 7                                                    | Deferred                        | `ts-jest` accepts TypeScript 7         | 2026-11-12   |
-| `babel-plugin-istanbul`, `test-exclude`                             | Override                        | Jest bumps them itself                 | 2026-11-12   |
-| `glob` GHSA-qxr8-q827-836c (moderate)                               | Accepted                        | Jest moves to `glob@>=14.0.6`               | 2026-12-04   |
-| `minimatch` GHSA-g3hv-75wg-m249 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
-| `minimatch` GHSA-c859-jr93-m5j4 (moderate)                          | Accepted                        | With `glob`                            | 2026-12-04   |
-| `deepmerge` GHSA-gcqx-w48m-w2h4 (low)                               | Accepted                        | A fix ships, or `jest-config` drops it | 2026-12-04   |
-| Node 24.22.3 on the Lambda runtime (24.22.1 and 24.22.3 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 24.22.3   | 2026-11-19   |
+| Item                                       | Kind     | Revisit when                           | Last checked |
+| ------------------------------------------ | -------- | -------------------------------------- | ------------ |
+| TypeScript 6 → 7                           | Deferred | `ts-jest` accepts TypeScript 7         | 2026-11-12   |
+| `babel-plugin-istanbul`, `test-exclude`    | Override | Jest bumps them itself                 | 2026-11-12   |
+| `glob` GHSA-qxr8-q827-836c (moderate)      | Accepted | Jest moves to `glob@>=14.0.6`          | 2026-12-04   |
+| `minimatch` GHSA-g3hv-75wg-m249 (moderate) | Accepted | With `glob`                            | 2026-12-04   |
+| `minimatch` GHSA-c859-jr93-m5j4 (moderate) | Accepted | With `glob`                            | 2026-12-04   |
+| `deepmerge` GHSA-gcqx-w48m-w2h4 (low)      | Accepted | A fix ships, or `jest-config` drops it | 2026-12-04   |
 
 ---
 
@@ -75,7 +74,7 @@ changeset, and git history has the full write-ups of past entries.
 - **Fixes:** GHSA-mh99-v99m-4gvg, `brace-expansion` (high), through
   `babel-plugin-istanbul` → `test-exclude` → `glob` → `minimatch`.
 - **Why it's needed:** Jest still supports Node 18, so it holds these back;
-  `test-exclude@8` needs Node ≥ 20, and we run 24.
+  `test-exclude@8` needs Node ≥ 20, and this repository targets Node 26.
 - **Why both stay:** `babel-plugin-istanbul@8.0.2` asks for `test-exclude
 ^7.0.1`, which pulls `glob ^10`. `babel-plugin-istanbul`'s `latest`
   dist-tag is still `8.0.0`, so without the override npm resolves the older
@@ -124,49 +123,6 @@ changeset, and git history has the full write-ups of past entries.
 - **Not reachable:** it only merges Jest's defaults with this repo's Jest
   config.
 
-### Node.js 24.22.3 — deployed Lambda runtime, accepted 2026-10-22, raised 2026-11-19
-
-- **Advisories, fixed in 24.22.1:** CVE-2026-105481 (http agent), -105482
-  (dns), -105483, -106069 and -106072 (tls IP handling), -106073 (permission
-  model), -106074 (crypto snapshots), -111497 (brotli).
-- **Advisories, fixed in 24.22.3:** the
-  [November 2026 security release](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)
-  lists 16 CVEs, all affecting 24.x. High: CVE-2026-123863, -123865, -123866
-  and -123874 (HTTP/2), -123864 (HTTPS server, zero-length TLS write leaks heap
-  into the response), -126051 (TLS server handshake callbacks), -123872 (TLS
-  1.2 renegotiation bypasses client-cert auth). Medium: -123828, -123868 and
-  -123875 (HTTP/2), -123867 (SNI mTLS), -123871 (proxy credentials in error
-  messages), -123877 (`https.Agent` TLS session reuse skips certificate
-  validation). Low: -123829 and -106071 (permission model), -123862 (zlib).
-  The post doesn't map CVEs to patch versions; 24.22.3 is the only 24.x
-  version it names.
-- **Local dev and CI:** `.nvmrc` covers both. It moved to `24.22.1` in PAY-499
-  and to `24.22.3` in PAY-508.
-- **Why not fixable here:** the Lambdas run AWS-managed `nodejs24.x`
-  (`terraform/variables.tf`, `lambda_runtime`) in automatic update mode, so
-  AWS picks the patch version. Once AWS publishes a runtime, any function a
-  deploy updates gets it straight away; the rest migrate later. A deploy only
-  updates functions whose bundle changed (`source_code_hash`).
-- **Exposure:** the http and tls fixes matter, because the Lambdas call S3 over
-  Node's `https` agent through `@aws-sdk/client-s3`; of the 24.22.3 set,
-  `https.Agent` session reuse (-123877) is the one to weigh. The HTTP/2 and
-  TLS-server CVEs look unreachable: the Lambdas sit behind AWS's front end and
-  the local server is plain HTTP Express (not checked by code search). The
-  rest don't apply: no `fetch()`, WebSockets, permission model or snapshots.
-- **Not taken:** a container image or custom runtime would let us pick the
-  patch, but we'd own Node patching for good. That needs its own ticket.
-- **Last reading:** `v24.21.0` on 2026-10-22, from a temporary version-check
-  Lambda returning `process.version`. `INIT_START` runtime ARNs don't show the
-  Node version.
-- **Follow-up (PAY-507, 2026-11-10):** the 2026-11-05 checkpoint passed without
-  a re-check, so this needs a ticket to evaluate pinning the runtime, and the
-  PO notified.
-  - **Status:** not opened yet.
-  - **Ticket:** _key to be added_ · **Owner:** _to be added_
-  - **Next step:** after the weekly dependency update deploy, which updates every bundle,
-    re-check `process.version`. Record it in the ticket and update this entry;
-    compare against `24.22.3`.
-
 ---
 
 ## Lessons
@@ -193,7 +149,8 @@ Things that cost time once. Check them on every pass.
   check its changelog for breaking changes first.
 - **Runtime bumps deploy:** `terraform/build.sh` bundles runtime dependencies
   into the Lambdas, so bumping one changes `source_code_hash`, and the deploy
-  does a real apply.
+  does a real apply. Keep the esbuild `--target` and Terraform
+  `lambda_runtime` on the same Node major version.
 
 ---
 
@@ -212,6 +169,10 @@ Things that cost time once. Check them on every pass.
 ## History
 
 One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
+
+- **Week of 2026-12-07 (PAY-401):** upgraded Node.js 24 → 26 across the
+  repository; `.nvmrc`, `engines`, Lambda runtime (`nodejs26.x`), and esbuild
+  targets updated; removed the Node 24 runtime advisory tracking entry.
 
 - **Week of 2026-11-23 (PAY-511):** in-range dependency refresh; AWS provider
   6.73.0 → 6.74.0; accepted new advisory GHSA-c859-jr93-m5j4 (`minimatch`) and
