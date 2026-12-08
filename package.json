@@ -56,7 +56,7 @@
     "@types/luxon": "^3.7.5",
     "cheerio": "^1.2.0",
     "concurrently": "10.1.0",
-    "esbuild": "^0.28.1",
+    "esbuild": "^0.28.2",
     "jest": "^30.5.2",
     "soap": "^1.14.2",
     "ts-jest": "^29.4.15",
@@ -65,7 +65,7 @@
   },
   "allowScripts": {
     "@parcel/watcher": false,
-    "esbuild@0.28.1": true
+    "esbuild@0.28.2": true
   },
   "overrides": {
     "babel-plugin-istanbul": "^8.0.2",
