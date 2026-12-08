@@ -65,7 +65,7 @@
   },
   "allowScripts": {
     "@parcel/watcher": false,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.1": true
   },
   "overrides": {
     "babel-plugin-istanbul": "^8.0.2",
