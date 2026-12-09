@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - c8c536e: PAY-494: dependency updates for the week of 2026-10-12.
+  
   - Raise the runtime floors to the versions tested in this pass: `express`
     `^5.3.0`, `@aws-sdk/client-s3` `^3.1152.0` and `dotenv` `^18.0.8`. Raise the
     `@types/lodash` dev floor to `^4.17.26`.
@@ -16,11 +17,11 @@
     fixed release and isn't reachable here. See `docs/dependency-caveats.md`.
   - Add a `~> 3.9` constraint for the `hashicorp/random` Terraform provider, which
     was locked but unconstrained, and refresh the provider lock files.
-
+  
   No `engines` change. TypeScript stays on 6.x and Terraform on 1.16.x; see
   `docs/dependency-caveats.md` for both.
-
 - 81ffd99: PAY-499: dependency updates for the week of 2026-10-19.
+  
   - Raise the `@aws-sdk/client-s3` runtime floor to `^3.1155.0` and the
     `@types/lodash` dev floor to `^4.17.27`, the versions tested in this pass.
   - Drop the `glob` override, which jest now satisfies on its own. The resolved
@@ -31,7 +32,7 @@
     provider lock to `6.70.0`.
   - Move the Lambda bundle esbuild `--target` from `node22` to `node24` to match
     the `nodejs24.x` runtime. The bundles are byte-identical either way.
-
+  
   Refresh the lock file's in-range transitive updates, including `body-parser`
   `2.4.0` (high, GHSA-27r3-jxmh-p828) and `qs` `6.16.1` (moderate,
   GHSA-6pq8-jhm2-2vcw), both under `express`. Neither is reachable from this
@@ -41,16 +42,16 @@
   advisories. The moderate `sprintf-js`
   advisory (GHSA-hp3w-g68c-fv3c) stays accepted. TypeScript stays on 6.x; see
   `docs/dependency-caveats.md`.
-
 - 03d6082: Refresh Terraform provider lock files.
+  
   - Update locked provider metadata and checksums for:
     - `hashicorp/aws` `6.70.0` → `6.72.0`
     - `hashicorp/archive` `2.8.1`
     - `hashicorp/random` `3.9.1`
   - No Terraform configuration, infrastructure resources, or application behavior changed.
-
 - 46f0ef3: PAY-494: fix the `start-pay-gov-test-server` command for consumers of the
   published package, and stop shipping build-only files and dependencies.
+  
   - The command failed in 0.4.0. It ran `npm run dev`, which compiles with `tsc`
     (the published `src/` includes test files importing dev-only packages such as
     `@jest/globals` and `cheerio`), then needs `concurrently`, a dev dependency
@@ -69,13 +70,13 @@
     so consumers never received types from it. A consumer install drops from 189
     to 103 packages. A consumer that relied on getting `typescript` or `@types/*`
     through this package must now install them itself.
-
+  
   Released as a patch because the package's supported surface is the
   `start-pay-gov-test-server` command and `dist/`. This release fixes the command
   and leaves `dist/` working the same way; nothing removed here was part of that
   surface.
-
 - 9ab70e3: PAY-507: dependency updates for the week of 2026-11-09.
+  
   - Raise the runtime floors to the versions tested in this pass:
     `@aws-sdk/client-s3` `^3.1167.0`, `dotenv` `^18.0.10` and `fast-xml-parser`
     `^5.12.0`. Move the dev-only `concurrently` exact pin to `10.0.7`.
@@ -87,17 +88,18 @@
     (GHSA-gcqx-w48m-w2h4). All three are dev-only under Jest, jest pins the
     vulnerable majors, and none is reachable here. See
     `docs/dependency-caveats.md`.
-
+  
   Refresh the lock file's in-range transitive updates. Runtime ones include:
+  
   - `qs` `6.17.1` and `encodeurl` `2.0.2` under `express`
   - `tslib` `2.9.1`
   - AWS SDK internals: `@aws-sdk/*`, `@smithy/*`, `bowser`, `is-unsafe`
-
+  
   `npm audit --omit=dev` reports no findings.
-
+  
   TypeScript stays on 6.x; see `docs/dependency-caveats.md`.
-
 - 42ade48: PAY-508: dependency updates for the week of 2026-11-16.
+  
   - Refresh the lock file's in-range updates, including `@aws-sdk/client-s3`
     `3.1171.0` and `fast-xml-parser` `5.12.1`. A fresh install resolves these;
     consumers with a lock file keep their current versions until they refresh it
@@ -122,30 +124,30 @@
 ### Minor Changes
 
 - c767d89: Local development no longer requires an access token.
-
+  
   When `APP_ENV=local`, the server skips the `Authentication: Bearer ...` check,
   so requests to a locally running instance need no header and no `ACCESS_TOKEN`
   is required to set one up. The `start-pay-gov-test-server` script no longer
   prompts for a token, and now writes `BASE_URL` to the generated `.env` — without
   it the served WSDL rendered its schema imports as `undefined/wsdl/...`.
-
+  
   Also fixes a pre-existing authentication bypass: when `ACCESS_TOKEN` was unset,
   the expected value interpolated to the literal string `Bearer undefined`, so a
   client sending that exact header authenticated successfully. A missing or empty
   token now rejects every request.
-
+  
   Deployed environments are unaffected and continue to authenticate every request.
   The bypass is gated on `APP_ENV` rather than on a missing `ACCESS_TOKEN`, so a
   secret that fails to load rejects requests instead of accepting them, and
   Terraform now refuses to deploy with `app_env = "local"`.
-
 - b079351: PAY-455: dependency updates for the week of 2026-09-14.
-
+  
   Declare a supported Node range for the first time:
   `engines: { node: ">=24.20.0 <25.0.0" }`, and move the `.nvmrc` pin from
   `24.19.0` to `24.20.0` so CI installs a Node that satisfies it. This is the
   reason the release is a minor rather than a patch — consumers
   below Node 24.20.0 will now see `EBADENGINE` on install.
+  
   - Upgrade `dotenv` from `^17.4.2` to `^18.0.0` (major). v18's changelog lists
     "Remove preloading", but the `dotenv/config` subpath export is still present
     and still honors `DOTENV_CONFIG_PATH` — both were verified directly against
@@ -164,16 +166,16 @@
   - Replace the deprecated `data.aws_region.current.name` with
     `data.aws_region.current.region` in the `api-gateway` module, which the
     newer AWS provider flags during `terraform validate`.
-
+  
   TypeScript remains on 6.x; see `docs/dependency-caveats.md` for the reasoning.
-
 - 8fd2eb5: Scheduled dependency maintenance for the week of 2026-09-21.
-
+  
   Updated npm dependencies and refreshed Terraform provider lock files.
 
 ### Patch Changes
 
 - 19e0f40: PAY-472: dependency updates for 2026-09-28 to 2026-10-09.
+  
   - Remove `nodemon` and run the local dev server with Node's built-in
     `node --watch` instead (`npm run dev`). `nodemon` was only used by that one
     script, but it was declared in `dependencies`, so it shipped to production
@@ -188,7 +190,7 @@
     bootstrap stacks).
   - Pin the CI Terraform version to `~1.16.0` in the deploy and PR-validate
     workflows so patch releases are picked up automatically. (Major and minor updates require human intervention)
-
+  
   TypeScript remains on 6.x; see `docs/dependency-caveats.md` for the reasoning.
 
 ## 0.3.0
@@ -196,7 +198,7 @@
 ### Minor Changes
 
 - e3e81ff: Updated npm dependencies and Terraform lockfiles.
-
+  
   Kept TypeScript on the ts-jest-compatible 6.x line and aligned dev tooling so
   `npm ci` and `npm audit` complete cleanly.
 
