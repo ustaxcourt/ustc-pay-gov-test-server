@@ -151,13 +151,18 @@ changeset, and git history has the full write-ups of past entries.
   `@aws-sdk/client-s3`. The HTTP/2 and TLS-server CVEs look unreachable: the
   Lambdas sit behind AWS's front end and the local server is plain HTTP
   Express. No permission model, Workers or heap snapshots are used.
+- **Why accepting is OK until AWS patches:** exploiting the client-side TLS
+  CVEs takes a malicious or impersonated TLS server. The only server the
+  Lambdas talk to is S3, through default `S3Client({ region: "us-east-1" })`
+  instances (`src/client/s3/getFile.ts`, `src/client/s3/saveFile.ts`): AWS's
+  regional hostname, no IPv6 literals, no custom agent or
+  `checkServerIdentity`. An attacker would need to sit inside AWS's network
+  path to S3.
 - **Not taken:** a container image or custom runtime would let us pick the
   patch, but we'd own Node patching for good.
 - **Last reading:** pending. Read `process.version` after the PAY-518 deploy
   with a temporary version-check Lambda on `nodejs26.x` (`INIT_START`
   doesn't show the Node version), then update this entry.
-- **Follow-up:** evaluating runtime pinning needs its own ticket (first raised
-  in PAY-507, never opened). PO to be notified with PAY-518.
   - **Ticket:** _key to be added_ · **Owner:** _to be added_
 
 ---
