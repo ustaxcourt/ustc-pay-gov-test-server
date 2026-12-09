@@ -1,5 +1,30 @@
 # @ustaxcourt/ustc-pay-gov-test-server
 
+## 0.5.0
+
+### Minor Changes
+
+- b479fc2: PAY-401: upgrade the repository from Node.js 24 to Node.js 26.
+  
+  - Move `.nvmrc` from Node 24 to Node 26.
+  - Change `engines` from `>=24.20.0 <25.0.0` to
+    `>=26.0.0 <27.0.0`.
+  - Update the Lambda runtime from `nodejs24.x` to `nodejs26.x`.
+  - Move the Lambda bundle esbuild `--target` from `node24` to `node26` to match
+    the Lambda runtime.
+  - Refresh CI and local-development tooling to use Node 26.
+  
+  This release drops support for Node 24. Consumers must use Node 26 or later
+  within the supported engine range.
+
+### Patch Changes
+
+- a852428: Routine dependency maintenance:
+  
+  - Updated npm dependencies and lockfiles.
+  - Refreshed Terraform provider lockfiles.
+  - Updated accepted-vulnerability tracking and dependency caveat documentation.
+
 ## 0.4.1
 
 ### Patch Changes
