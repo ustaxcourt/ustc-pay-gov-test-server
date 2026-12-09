@@ -151,18 +151,31 @@ Things that cost time once. Check them on every pass.
   into the Lambdas, so bumping one changes `source_code_hash`, and the deploy
   does a real apply. Keep the esbuild `--target` and Terraform
   `lambda_runtime` on the same Node major version.
+- **AWS-managed Lambda runtime patches:** Lambda uses the AWS-managed
+  `nodejs26.x` runtime, so AWS controls when Node.js security patches
+  become available. Updating `.nvmrc` does not update the deployed
+  Lambda runtime's patch version. After relevant Node.js security
+  releases, verify the deployed `process.version` and reassess any
+  outstanding runtime advisories.
 
 ---
 
 ## Removed
 
-- **GHSA-hp3w-g68c-fv3c** `sprintf-js` (moderate): accepted 2026-10-14; GitHub
-  withdrew the advisory 2026-10-22.
+- **GHSA-hp3w-g68c-fv3c** `sprintf-js` (moderate): accepted 2026-10-14;
+  GitHub withdrew the advisory 2026-10-22. The package remains installed
+  as a dev-only transitive dependency through Jest coverage tooling, but
+  the withdrawn advisory no longer requires an accepted-risk entry.
 - **GHSA-rgw5-rvv9-x895** `brace-expansion` (high): resolved 2026-10-05 by
-  removing the `nodemon` dependency.
+  removing `nodemon`. The package remains installed as a dev-only transitive
+  dependency through Jest, but the resolved `5.0.13` version is patched
+  against this advisory.
 - **`typescript` and `@types/*` in `dependencies`:** moved to `devDependencies`
   with `soap` on 2026-10-14 (PAY-494), once `start-pay-gov-test-server` stopped
   compiling at startup.
+- **Node.js 24 Lambda runtime advisory tracking:** removed 2026-12-08
+  (PAY-401) after migrating from `nodejs24.x` to `nodejs26.x`.
+  The Node 24-specific advisory acceptance no longer applies.
 
 ---
 
