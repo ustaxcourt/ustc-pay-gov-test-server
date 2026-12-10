@@ -44,14 +44,15 @@ changeset, and git history has the full write-ups of past entries.
 
 ## Current status
 
-| Item                                       | Kind     | Revisit when                           | Last checked |
-| ------------------------------------------ | -------- | -------------------------------------- | ------------ |
-| TypeScript 6 → 7                           | Deferred | `ts-jest` accepts TypeScript 7         | 2026-11-12   |
-| `babel-plugin-istanbul`, `test-exclude`    | Override | Jest bumps them itself                 | 2026-11-12   |
-| `glob` GHSA-qxr8-q827-836c (moderate)      | Accepted | Jest moves to `glob@>=14.0.6`          | 2026-12-04   |
-| `minimatch` GHSA-g3hv-75wg-m249 (moderate) | Accepted | With `glob`                            | 2026-12-04   |
-| `minimatch` GHSA-c859-jr93-m5j4 (moderate) | Accepted | With `glob`                            | 2026-12-04   |
-| `deepmerge` GHSA-gcqx-w48m-w2h4 (low)      | Accepted | A fix ships, or `jest-config` drops it | 2026-12-04   |
+| Item                                                     | Kind                            | Revisit when                         | Last checked |
+| -------------------------------------------------------- | ------------------------------- | ------------------------------------ | ------------ |
+| TypeScript 6 → 7                                         | Deferred                        | `ts-jest` accepts TypeScript 7       | 2026-12-09   |
+| `babel-plugin-istanbul`, `test-exclude`                  | Override                        | Jest bumps them itself               | 2026-12-09   |
+| `glob` GHSA-qxr8-q827-836c (moderate)                    | Accepted                        | Jest moves to `glob@>=14.0.6`        | 2026-12-09   |
+| `glob` GHSA-c6wh-w8c3-cv3g (moderate)                    | Accepted                        | With `glob`                          | 2026-12-09   |
+| `minimatch` GHSA-g3hv-75wg-m249 (moderate)               | Accepted                        | With `glob`                          | 2026-12-09   |
+| `minimatch` GHSA-c859-jr93-m5j4 (moderate)               | Accepted                        | With `glob`                          | 2026-12-09   |
+| Node 26.15.0 on the Lambda runtime (Dec 2026 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 26.15.0 | 2026-12-09   |
 
 ---
 
@@ -97,6 +98,17 @@ changeset, and git history has the full write-ups of past entries.
 - **Not reachable:** all patterns originate from repository-controlled Jest
   configuration. No caller passes untrusted glob patterns.
 
+### GHSA-c6wh-w8c3-cv3g — glob@13.x (moderate), accepted 2026-12-09
+
+- **Advisory:** an absolute `ignore` pattern is silently bypassed when the
+  `root`/`cwd` path contains braces. Fixed in `14.0.6`.
+- **Chain (dev-only):** the same Jest set as GHSA-qxr8-q827-836c.
+- **Not reachable:** Jest's `root`/`cwd` is the repository checkout and its
+  `ignore` patterns come from repository config. Nothing passes an untrusted
+  path or pattern.
+- **Revisit:** with GHSA-qxr8-q827-836c; one Jest move to `glob@>=14.0.6`
+  closes both.
+
 ### GHSA-g3hv-75wg-m249 — minimatch@10.x (moderate), accepted 2026-11-10
 
 - **Advisory:** a crafted pattern can blow up brace expansion (DoS). Fixed in
@@ -116,12 +128,42 @@ changeset, and git history has the full write-ups of past entries.
 - **Revisit:** together with GHSA-g3hv-75wg-m249 when Jest moves to a
   `glob`/`minimatch` version that includes the fix.
 
-### GHSA-gcqx-w48m-w2h4 — deepmerge@4.3.1 (low), accepted 2026-11-10
+### Node.js 26.15.0 — deployed Lambda runtime, accepted 2026-12-09
 
-- **Advisory:** `mergeObject()` allows prototype poisoning. No fixed release.
-- **Chain (dev-only):** `jest` → `@jest/core` → `jest-config`.
-- **Not reachable:** it only merges Jest's defaults with this repo's Jest
-  config.
+- **Advisories:** the
+  [December 2026 security release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+  lists 17 CVEs affecting 26.x, patched in 26.15.0. High: CVE-2026-143941
+  (HTTP/2 `respondWithFD()` use-after-free), -143942 (TLS renegotiation keeps
+  `authorized: true`), -143943 (bracketed IPv6 skips IP SAN matching),
+  -143948 (PEM DEK-Info headers block the event loop). Medium: -143884 and
+  -143936 (HTTP/2), -144275 (proxy credentials in error messages), -143937,
+  -143938, -143940 and -143947 (TLS session/SNI/mTLS), -143946 (permission
+  model), -144276 and -144277 (`https.Agent` server identity checks skipped),
+  -143949 (`net.Server` `blockList`), -144283 (handlers run after
+  `socket.destroy()`). Low: -123873 (heap snapshots). The post doesn't map
+  CVEs to patch versions.
+- **Local dev and CI:** `.nvmrc` covers both; it moved to `26.15.0` in PAY-518.
+- **Why not fixable here:** the Lambdas run AWS-managed `nodejs26.x`
+  (`terraform/variables.tf`, `lambda_runtime`), so AWS picks the patch
+  version. See [Lessons](#lessons).
+- **Exposure:** the client-side TLS fixes matter (-143942, -143943, -144276,
+  -144277), because the Lambdas call S3 over Node's `https` agent through
+  `@aws-sdk/client-s3`. The HTTP/2 and TLS-server CVEs look unreachable: the
+  Lambdas sit behind AWS's front end and the local server is plain HTTP
+  Express. No permission model, Workers or heap snapshots are used.
+- **Why accepting is OK until AWS patches:** exploiting the client-side TLS
+  CVEs takes a malicious or impersonated TLS server. The only server the
+  Lambdas talk to is S3, through default `S3Client({ region: "us-east-1" })`
+  instances (`src/client/s3/getFile.ts`, `src/client/s3/saveFile.ts`): AWS's
+  regional hostname, no IPv6 literals, no custom agent or
+  `checkServerIdentity`. An attacker would need to sit inside AWS's network
+  path to S3.
+- **Not taken:** a container image or custom runtime would let us pick the
+  patch, but we'd own Node patching for good.
+- **Last reading:** pending. Read `process.version` after the PAY-518 deploy
+  with a temporary version-check Lambda on `nodejs26.x` (`INIT_START`
+  doesn't show the Node version), then update this entry.
+  - **Ticket:** _key to be added_ · **Owner:** _to be added_
 
 ---
 
@@ -162,6 +204,9 @@ Things that cost time once. Check them on every pass.
 
 ## Removed
 
+- **GHSA-gcqx-w48m-w2h4** `deepmerge` (low): accepted 2026-11-10; GitHub
+  withdrew the advisory 2026-11-16, and `npm audit` no longer reports it.
+  Removed 2026-12-09 (PAY-518).
 - **GHSA-hp3w-g68c-fv3c** `sprintf-js` (moderate): accepted 2026-10-14;
   GitHub withdrew the advisory 2026-10-22. The package remains installed
   as a dev-only transitive dependency through Jest coverage tooling, but
@@ -183,11 +228,17 @@ Things that cost time once. Check them on every pass.
 
 One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
 
+- **Week of 2026-12-07 (PAY-518):** `@aws-sdk/client-s3` 3.1187.0 plus
+  in-range refresh; `.nvmrc` → 26.15.0 for the Dec 2026 Node security
+  release (Lambda runtime entry re-added); AWS provider 6.74.0 → 6.75.0 in
+  both locks; accepted GHSA-c6wh-w8c3-cv3g (`glob`); `deepmerge` removed
+  (advisory withdrawn); TypeScript 7 still blocked by `ts-jest`.
+
 - **Week of 2026-12-07 (PAY-401):** upgraded Node.js 24 → 26 across the
   repository; `.nvmrc`, `engines`, Lambda runtime (`nodejs26.x`), and esbuild
   targets updated; removed the Node 24 runtime advisory tracking entry.
 
-- **Week of 2026-11-23 (PAY-511):** in-range dependency refresh; AWS provider
+- **Week of 2026-11-30 (PAY-516):** in-range dependency refresh; AWS provider
   6.73.0 → 6.74.0; accepted new advisory GHSA-c859-jr93-m5j4 (`minimatch`) and
   updated the `glob` advisory tracking to GHSA-qxr8-q827-836c.
 
