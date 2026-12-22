@@ -99,7 +99,7 @@ jobs:
 
       # Reads package-lock.json directly, so no install is needed.
       - name: Audit dependencies
-        run: npm audit --audit-level=high --package-lock-only
+        run: bash scripts/security-audit.sh
 
   package:
     # Installs the packed tarball the way a consumer would and runs the
