@@ -8,6 +8,7 @@ import { getCompletedTransaction } from "./persistence/getCompletedTransaction";
 import { getInitiatedTransaction } from "./persistence/getInitiatedTransaction";
 import { saveCompletedTransaction } from "./persistence/saveCompletedTransaction";
 import { saveInitiatedTransaction } from "./persistence/saveInitatedTransaction";
+import { getCompletedTransactionByAgencyTrackingId } from "./persistence/getCompletedTransactionByAgencyTrackingId";
 import { handleCompleteOnlineCollectionWithDetails } from "./useCases/handleCompleteOnlineCollectionWithDetails";
 import { handleGetDetails } from "./useCases/handleGetDetails";
 import { completeTransaction } from "./useCaseHelpers/completeTransaction";
@@ -35,6 +36,7 @@ export function createAppContext() {
       getInitiatedTransaction,
       saveCompletedTransaction,
       saveInitiatedTransaction,
+      getCompletedTransactionByAgencyTrackingId,
     }),
     storageClient,
     files: {},

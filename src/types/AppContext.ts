@@ -1,4 +1,5 @@
 import { GetCompletedTransaction } from "../persistence/getCompletedTransaction";
+import { GetCompletedTransactionByAgencyTrackingId } from "../persistence/getCompletedTransactionByAgencyTrackingId";
 import { GetInitiatedTransaction } from "../persistence/getInitiatedTransaction";
 import { SaveCompletedTransaction } from "../persistence/saveCompletedTransaction";
 import { SaveInitiatedTransaction } from "../persistence/saveInitatedTransaction";
@@ -33,6 +34,7 @@ export type AppContext = {
     getInitiatedTransaction: GetInitiatedTransaction;
     saveCompletedTransaction: SaveCompletedTransaction;
     saveInitiatedTransaction: SaveInitiatedTransaction;
+    getCompletedTransactionByAgencyTrackingId: GetCompletedTransactionByAgencyTrackingId;
   };
   storageClient: () => {
     getFile: GetFile;
