@@ -12,6 +12,7 @@ export function buildAppContext(
     persistenceGateway: () => ({
       getInitiatedTransaction: overrides.getInitiatedTransaction ?? jest.fn(),
       saveCompletedTransaction: overrides.saveCompletedTransaction ?? jest.fn(),
+      getCompletedTransactionByAgencyTrackingId: jest.fn(),
       getCompletedTransaction: jest.fn(),
       saveInitiatedTransaction: jest.fn(),
     }),

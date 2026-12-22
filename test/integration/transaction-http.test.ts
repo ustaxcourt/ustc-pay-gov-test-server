@@ -246,6 +246,31 @@ describe("initiate transaction", () => {
     );
   };
 
+  const getDetailsByAgencyTrackingId = async (agencyTrackingId: string) => {
+    const response = await postSoapRequest({
+      "tcs:getDetails": {
+        getDetailsRequest: {
+          tcs_app_id: tcsAppId,
+          agency_tracking_id: agencyTrackingId,
+        },
+      },
+    });
+
+    const detailsResponse =
+      response["S:Envelope"]?.["S:Body"]?.["ns2:getDetailsResponse"]
+        ?.getDetailsResponse;
+
+    if (!detailsResponse) {
+      throw new Error(
+        `Unexpected getDetails SOAP response: ${JSON.stringify(response)}`,
+      );
+    }
+
+    return Array.isArray(detailsResponse.transactions)
+      ? detailsResponse.transactions[0].transaction
+      : detailsResponse.transactions.transaction;
+  };
+
   describe("wsdl", () => {
     it("attempts to load the wsdl", async () => {
       const result = await fetch(wsdlUrl, {
@@ -383,9 +408,8 @@ describe("initiate transaction", () => {
       {
         flow: "getDetails",
         getTrackingResponse: async (token: string) => {
-          const completeResponse = await completeOnlineCollectionWithDetails(
-            token,
-          );
+          const completeResponse =
+            await completeOnlineCollectionWithDetails(token);
           return getDetails(completeResponse.paygov_tracking_id);
         },
       },
@@ -487,9 +511,8 @@ describe("initiate transaction", () => {
         );
         expect(markAchResponse.status).toBe(200);
 
-        const trackingResponse = await completeOnlineCollectionWithDetails(
-          token,
-        );
+        const trackingResponse =
+          await completeOnlineCollectionWithDetails(token);
 
         expect(trackingResponse.paygov_tracking_id).toBeTruthy();
         expect(trackingResponse.transaction_status).toBe("Received");
@@ -520,9 +543,8 @@ describe("initiate transaction", () => {
         );
 
       try {
-        const trackingResponse = await completeOnlineCollectionWithDetails(
-          token,
-        );
+        const trackingResponse =
+          await completeOnlineCollectionWithDetails(token);
 
         expect(trackingResponse.paygov_tracking_id).toBeTruthy();
         expect(trackingResponse.transaction_status).toBe("Success");
@@ -552,9 +574,8 @@ describe("initiate transaction", () => {
         );
         expect(markAchFailedResponse.status).toBe(200);
 
-        const trackingResponse = await completeOnlineCollectionWithDetails(
-          token,
-        );
+        const trackingResponse =
+          await completeOnlineCollectionWithDetails(token);
 
         expect(trackingResponse.paygov_tracking_id).toBeTruthy();
         expect(trackingResponse.transaction_status).toBe("Received");
@@ -587,9 +608,8 @@ describe("initiate transaction", () => {
         );
 
       try {
-        const trackingResponse = await completeOnlineCollectionWithDetails(
-          token,
-        );
+        const trackingResponse =
+          await completeOnlineCollectionWithDetails(token);
 
         expect(trackingResponse.paygov_tracking_id).toBeTruthy();
         expect(trackingResponse.transaction_status).toBe("Failed");
@@ -812,6 +832,30 @@ describe("initiate transaction", () => {
       } finally {
         nowSpy.mockRestore();
       }
+    });
+
+    it("retrieves the same completed transaction using agency_tracking_id", async () => {
+      const { token, agencyTrackingId } = await startOnlineCollection(amount);
+
+      const completeResponse =
+        await completeOnlineCollectionWithDetailsStableTrackingId(token);
+
+      const byPaygovTrackingId = await getDetails(
+        completeResponse.paygov_tracking_id,
+      );
+
+      const byAgencyTrackingId =
+        await getDetailsByAgencyTrackingId(agencyTrackingId);
+
+      expect(byAgencyTrackingId).toEqual(byPaygovTrackingId);
+
+      expect(byAgencyTrackingId.agency_tracking_id).toBe(agencyTrackingId);
+
+      expect(byAgencyTrackingId.paygov_tracking_id).toBe(
+        completeResponse.paygov_tracking_id,
+      );
+
+      expect(byAgencyTrackingId.transaction_status).toBe("Success");
     });
   });
 
@@ -1066,9 +1110,7 @@ describe("initiate transaction", () => {
     });
 
     it("serves the resource without an authentication header when local", async () => {
-      const response = await fetch(
-        `${baseUrl}/wsdl/TCSOnlineService_3_1.wsdl`,
-      );
+      const response = await fetch(`${baseUrl}/wsdl/TCSOnlineService_3_1.wsdl`);
 
       expect(response.status).toBe(200);
     });
@@ -1110,9 +1152,8 @@ describe("initiate transaction", () => {
       process.env.APP_ENV = "dev";
 
       try {
-        const { handler: getResourceHandler } = await import(
-          "../../src/lambdas/getResourceLambda"
-        );
+        const { handler: getResourceHandler } =
+          await import("../../src/lambdas/getResourceLambda");
         const response = await getResourceHandler({
           headers: undefined,
           pathParameters: { filename: "TCSOnlineService_3_1.wsdl" },
@@ -1129,9 +1170,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 200 for existing resource", async () => {
-      const { handler: getResourceHandler } = await import(
-        "../../src/lambdas/getResourceLambda"
-      );
+      const { handler: getResourceHandler } =
+        await import("../../src/lambdas/getResourceLambda");
       const response = await getResourceHandler({
         headers: {
           authentication: `Bearer ${process.env.ACCESS_TOKEN}`,
@@ -1153,9 +1193,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 404 for missing resource", async () => {
-      const { handler: getResourceHandler } = await import(
-        "../../src/lambdas/getResourceLambda"
-      );
+      const { handler: getResourceHandler } =
+        await import("../../src/lambdas/getResourceLambda");
       const response = await getResourceHandler({
         headers: {
           authentication: `Bearer ${process.env.ACCESS_TOKEN}`,
@@ -1176,9 +1215,8 @@ describe("initiate transaction", () => {
       process.env.APP_ENV = "dev";
 
       try {
-        const { handler: handleSoapRequestHandler } = await import(
-          "../../src/lambdas/handleSoapRequestLambda"
-        );
+        const { handler: handleSoapRequestHandler } =
+          await import("../../src/lambdas/handleSoapRequestLambda");
         const response = await handleSoapRequestHandler({
           headers: undefined,
           body: toSoapEnvelope({
@@ -1202,9 +1240,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 400 when body is missing", async () => {
-      const { handler: handleSoapRequestHandler } = await import(
-        "../../src/lambdas/handleSoapRequestLambda"
-      );
+      const { handler: handleSoapRequestHandler } =
+        await import("../../src/lambdas/handleSoapRequestLambda");
       const response = await handleSoapRequestHandler({
         headers: {
           authentication: `Bearer ${process.env.ACCESS_TOKEN}`,
@@ -1220,9 +1257,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 400 for unsupported SOAP action", async () => {
-      const { handler: handleSoapRequestHandler } = await import(
-        "../../src/lambdas/handleSoapRequestLambda"
-      );
+      const { handler: handleSoapRequestHandler } =
+        await import("../../src/lambdas/handleSoapRequestLambda");
       const response = await handleSoapRequestHandler({
         headers: {
           authentication: `Bearer ${process.env.ACCESS_TOKEN}`,
@@ -1242,9 +1278,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 200 for completeOnlineCollection action", async () => {
-      const { handler: handleSoapRequestHandler } = await import(
-        "../../src/lambdas/handleSoapRequestLambda"
-      );
+      const { handler: handleSoapRequestHandler } =
+        await import("../../src/lambdas/handleSoapRequestLambda");
 
       const startResponse = await handleSoapRequestHandler({
         headers: {
@@ -1299,9 +1334,8 @@ describe("initiate transaction", () => {
 
   describe("api gateway markPaymentStatusLambda.handler", () => {
     it("returns 400 for invalid payment method", async () => {
-      const { handler: markPaymentStatusHandler } = await import(
-        "../../src/lambdas/markPaymentStatusLambda"
-      );
+      const { handler: markPaymentStatusHandler } =
+        await import("../../src/lambdas/markPaymentStatusLambda");
       const response = await markPaymentStatusHandler({
         pathParameters: {
           paymentMethod: "INVALID_METHOD",
@@ -1351,9 +1385,8 @@ describe("initiate transaction", () => {
     });
 
     it("returns 404 for unknown token", async () => {
-      const { handler: markPaymentStatusHandler } = await import(
-        "../../src/lambdas/markPaymentStatusLambda"
-      );
+      const { handler: markPaymentStatusHandler } =
+        await import("../../src/lambdas/markPaymentStatusLambda");
       const response = await markPaymentStatusHandler({
         pathParameters: {
           paymentMethod: "PLASTIC_CARD",
