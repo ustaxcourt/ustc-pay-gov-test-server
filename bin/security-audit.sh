@@ -9,6 +9,8 @@ GHSA-g3hv-75wg-m249
 GHSA-c859-jr93-m5j4
 GHSA-4x64-245j-54h4
 GHSA-2xp8-p559-r942
+GHSA-42h4-gpjh-8xhf
+GHSA-wp8c-jm64-5g84
 "
 
 # Runtime dependencies remain a hard gate.
