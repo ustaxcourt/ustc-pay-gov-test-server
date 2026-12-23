@@ -287,7 +287,10 @@ describe("handleGetDetails", () => {
           paygov_tracking_id: "pgid",
           agency_tracking_id: "aid",
         }),
-      ).rejects.toThrow("Exactly one tracking ID must be provided");
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        message: "Exactly one tracking ID must be provided",
+      });
 
       const persistenceGateway = appContext.persistenceGateway();
 

@@ -1,3 +1,4 @@
+import { InvalidRequestError } from "../errors/InvalidRequestError";
 import { AppContext } from "../types/AppContext";
 import {
   PaymentFrequencyType,
@@ -54,7 +55,7 @@ export const handleGetDetails: HandleGetDetails = async (
     request.agency_tracking_id.length > 0;
 
   if (hasPaygovTrackingId === hasAgencyTrackingId) {
-    throw new Error("Exactly one tracking ID must be provided");
+    throw new InvalidRequestError("Exactly one tracking ID must be provided");
   }
 
   const persistenceGateway = appContext.persistenceGateway();
