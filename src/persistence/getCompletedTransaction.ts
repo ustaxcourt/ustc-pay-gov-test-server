@@ -3,12 +3,12 @@ import type { CompletedTransaction } from "../types/Transaction";
 
 export type GetCompletedTransaction = (
   appContext: AppContext,
-  payGovTrackingId: string
+  payGovTrackingId: string,
 ) => Promise<CompletedTransaction>;
 
 export const getCompletedTransaction: GetCompletedTransaction = async (
   appContext,
-  payGovTrackingId
+  payGovTrackingId,
 ) => {
   const contents = await appContext
     .storageClient()

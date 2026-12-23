@@ -54,7 +54,6 @@
     "@types/jest": "^30.0.0",
     "@types/lodash": "^4.17.28",
     "@types/luxon": "^3.7.5",
-    "cheerio": "^1.2.0",
     "concurrently": "10.1.0",
     "esbuild": "^0.28.2",
     "jest": "^30.5.2",

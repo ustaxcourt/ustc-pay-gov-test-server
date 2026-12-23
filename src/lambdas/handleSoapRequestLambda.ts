@@ -7,7 +7,10 @@ import { handleLambdaError, handleLocalError } from "./handleError";
 import { InvalidRequestError } from "../errors/InvalidRequestError";
 import { AppContext } from "../types/AppContext";
 
-export const parser = new XMLParser(xmlOptions);
+const parser = new XMLParser({
+  ...xmlOptions,
+  parseTagValue: false,
+});
 export const lambdaAppContext = createAppContext();
 
 async function handleSoapRequest(

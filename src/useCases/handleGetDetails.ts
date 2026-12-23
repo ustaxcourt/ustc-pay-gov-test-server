@@ -1,11 +1,22 @@
+import { InvalidRequestError } from "../errors/InvalidRequestError";
 import { AppContext } from "../types/AppContext";
-import { PaymentFrequencyType, PaymentType, TransactionType } from "../types/Transaction";
+import {
+  PaymentFrequencyType,
+  PaymentType,
+  TransactionType,
+} from "../types/Transaction";
 import { TransactionStatus } from "../types/TransactionStatus";
 import { resolveTransactionStatus } from "../useCaseHelpers/resolveTransactionStatus";
 
-export type GetDetailsRequest = {
-  paygov_tracking_id: string;
-};
+export type GetDetailsRequest =
+  | {
+      paygov_tracking_id: string;
+      agency_tracking_id?: never;
+    }
+  | {
+      agency_tracking_id: string;
+      paygov_tracking_id?: never;
+    };
 
 export type TransactionDetails = {
   transaction: {
@@ -28,22 +39,43 @@ export type GetDetailsResponse = {
 
 export type HandleGetDetails = (
   appContext: AppContext,
-  { paygov_tracking_id }: GetDetailsRequest
+  request: GetDetailsRequest,
 ) => Promise<string>;
 
 export const handleGetDetails: HandleGetDetails = async (
   appContext,
-  { paygov_tracking_id }
+  request,
 ) => {
-  const completedTransaction = await appContext
-    .persistenceGateway()
-    .getCompletedTransaction(appContext, paygov_tracking_id);
+  const hasPaygovTrackingId =
+    typeof request.paygov_tracking_id === "string" &&
+    request.paygov_tracking_id.length > 0;
+
+  const hasAgencyTrackingId =
+    typeof request.agency_tracking_id === "string" &&
+    request.agency_tracking_id.length > 0;
+
+  if (hasPaygovTrackingId === hasAgencyTrackingId) {
+    throw new InvalidRequestError("Exactly one tracking ID must be provided");
+  }
+
+  const persistenceGateway = appContext.persistenceGateway();
+
+  const completedTransaction = hasPaygovTrackingId
+    ? await persistenceGateway.getCompletedTransaction(
+        appContext,
+        request.paygov_tracking_id!,
+      )
+    : await persistenceGateway.getCompletedTransactionByAgencyTrackingId(
+        appContext,
+        request.agency_tracking_id!,
+      );
 
   const initiatedTransaction = await appContext
     .persistenceGateway()
     .getInitiatedTransaction(appContext, completedTransaction.token);
 
-  const transactionStatus: TransactionStatus = resolveTransactionStatus(initiatedTransaction);
+  const transactionStatus: TransactionStatus =
+    resolveTransactionStatus(initiatedTransaction);
 
   const getDetailsResponse: GetDetailsResponse = {
     transactions: [
