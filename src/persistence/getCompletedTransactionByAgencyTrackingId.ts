@@ -1,5 +1,7 @@
 import type { AppContext } from "../types/AppContext";
 import type { CompletedTransaction } from "../types/Transaction";
+import { NotFoundError } from "../errors/NotFoundError";
+import { TransactionNotFoundError } from "../errors/TransactionNotFoundError";
 
 export type GetCompletedTransactionByAgencyTrackingId = (
   appContext: AppContext,
@@ -10,15 +12,43 @@ type AgencyTrackingIndex = {
   paygov_tracking_id: string;
 };
 
+const isMissingStorageObject = (err: unknown): boolean => {
+  if (err instanceof NotFoundError) {
+    return true;
+  }
+
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+
+  const error = err as {
+    name?: string;
+    Code?: string;
+  };
+
+  return error.name === "NoSuchKey" || error.Code === "NoSuchKey";
+};
+
 export const getCompletedTransactionByAgencyTrackingId: GetCompletedTransactionByAgencyTrackingId =
   async (appContext, agencyTrackingId) => {
-    const contents = await appContext
-      .storageClient()
-      .getFile(appContext, `transactions/by-agency/${agencyTrackingId}.json`);
+    let contents: string;
+
+    try {
+      contents = await appContext
+        .storageClient()
+        .getFile(appContext, `transactions/by-agency/${agencyTrackingId}.json`);
+    } catch (err) {
+      if (isMissingStorageObject(err)) {
+        throw new TransactionNotFoundError();
+      }
+
+      throw err;
+    }
 
     const index = JSON.parse(contents) as AgencyTrackingIndex;
 
     if (
+      !index ||
       typeof index.paygov_tracking_id !== "string" ||
       !index.paygov_tracking_id
     ) {
