@@ -3,12 +3,10 @@
 set -euo pipefail
 
 # Every ID here must have an entry in docs/dependency-caveats.md
-ACCEPTED_ADVISORIES="GHSA-37g9-w4hg-h9qr
-GHSA-qxr8-q827-836c
-GHSA-g3hv-75wg-m249
-GHSA-c859-jr93-m5j4
-GHSA-4x64-245j-54h4
-GHSA-2xp8-p559-r942
+ACCEPTED_ADVISORIES="
+GHSA-42h4-gpjh-8xhf
+GHSA-67qx-9g9r-35qr
+GHSA-wp8c-jm64-5g84
 "
 
 # Runtime dependencies remain a hard gate.

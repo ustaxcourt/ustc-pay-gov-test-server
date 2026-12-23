@@ -1,5 +1,5 @@
 import { showPayPage } from "../useCases/showPayPage";
-import { load } from "cheerio";
+import { JSDOM } from "jsdom";
 import fs from "fs";
 import path from "path";
 
@@ -8,11 +8,14 @@ describe("showPayPage", () => {
     const payHtmlPath = path.join(__dirname, "../static/html/pay.html");
     const payHtml = fs.readFileSync(payHtmlPath, "utf-8");
 
+    const urlSuccess = "http://example.com/success";
+    const urlCancel = "https://example.com/cancel";
+
     const appContext = {
       persistenceGateway: () => ({
         getInitiatedTransaction: jest.fn().mockResolvedValue({
-          url_success: "http://example.com/success",
-          url_cancel: "https://example.com/cancel",
+          url_success: urlSuccess,
+          url_cancel: urlCancel,
         }),
       }),
       storageClient: () => ({
@@ -22,62 +25,66 @@ describe("showPayPage", () => {
 
     const html = await showPayPage(appContext, { token: "tok" });
 
-    const $ = load(html);
-    const links = $("a");
+    // Parse the rendered HTML, not the original template.
+    const dom = new JSDOM(html);
+    const document = dom.window.document;
 
-    // PAYPAL Success, PLASTIC_CARD Success, ACH Success, PLASTIC_CARD Failed, ACH Failed, PAYPAL Failed, Cancel
+    const links = document.querySelectorAll("a");
+
+    // PAYPAL Success, PLASTIC_CARD Success, ACH Success,
+    // PLASTIC_CARD Failed, ACH Failed, PAYPAL Failed, Cancel
     expect(links).toHaveLength(7);
 
-    const paypalSuccess = $(
-      'a[data-payment-method="PAYPAL"][data-payment-status="Success"]',
-    );
-    expect(paypalSuccess.length).toBe(1);
-    expect(paypalSuccess.attr("href")).toBe("http://example.com/success");
-    expect(paypalSuccess.text()).toContain(
-      "Complete Payment (PayPal - Success)",
-    );
+    const paymentLinks = [
+      {
+        method: "PAYPAL",
+        status: "Success",
+        text: "Complete Payment (PayPal - Success)",
+      },
+      {
+        method: "PLASTIC_CARD",
+        status: "Success",
+        text: "Complete Payment (Credit Card - Success)",
+      },
+      {
+        method: "ACH",
+        status: "Success",
+        text: "Complete Payment (ACH - Success)",
+      },
+      {
+        method: "PLASTIC_CARD",
+        status: "Failed",
+        text: "Complete Payment (Credit Card - Failed)",
+      },
+      {
+        method: "ACH",
+        status: "Failed",
+        text: "Complete Payment (ACH - Failed)",
+      },
+      {
+        method: "PAYPAL",
+        status: "Failed",
+        text: "Complete Payment (PayPal - Failed)",
+      },
+    ];
 
-    const cardSuccess = $(
-      'a[data-payment-method="PLASTIC_CARD"][data-payment-status="Success"]',
-    );
-    expect(cardSuccess.length).toBe(1);
-    expect(cardSuccess.attr("href")).toBe("http://example.com/success");
-    expect(cardSuccess.text()).toContain(
-      "Complete Payment (Credit Card - Success)",
-    );
+    for (const { method, status, text } of paymentLinks) {
+      const link = document.querySelector(
+        `a[data-payment-method="${method}"][data-payment-status="${status}"]`,
+      );
 
-    const achSuccess = $(
-      'a[data-payment-method="ACH"][data-payment-status="Success"]',
-    );
-    expect(achSuccess.length).toBe(1);
-    expect(achSuccess.attr("href")).toBe("http://example.com/success");
-    expect(achSuccess.text()).toContain("Complete Payment (ACH - Success)");
+      expect(link).not.toBeNull();
+      expect(link?.getAttribute("href")).toBe(urlSuccess);
+      expect(link?.textContent).toContain(text);
+    }
 
-    const cardFailed = $(
-      'a[data-payment-method="PLASTIC_CARD"][data-payment-status="Failed"]',
-    );
-    expect(cardFailed.length).toBe(1);
-    expect(cardFailed.attr("href")).toBe("http://example.com/success");
-    expect(cardFailed.text()).toContain(
-      "Complete Payment (Credit Card - Failed)",
-    );
+    const cancelLink = document.querySelector(`a[href="${urlCancel}"]`);
 
-    const achFailed = $(
-      'a[data-payment-method="ACH"][data-payment-status="Failed"]',
-    );
-    expect(achFailed.length).toBe(1);
-    expect(achFailed.attr("href")).toBe("http://example.com/success");
-    expect(achFailed.text()).toContain("Complete Payment (ACH - Failed)");
+    expect(cancelLink).not.toBeNull();
+    expect(cancelLink?.textContent).toContain("Cancel Payment");
 
-    const paypalFailed = $(
-      'a[data-payment-method="PAYPAL"][data-payment-status="Failed"]',
-    );
-    expect(paypalFailed.length).toBe(1);
-    expect(paypalFailed.attr("href")).toBe("http://example.com/success");
-    expect(paypalFailed.text()).toContain("Complete Payment (PayPal - Failed)");
-
-    const cancelLink = $('a[href="https://example.com/cancel"]');
-    expect(cancelLink.length).toBe(1);
-    expect(cancelLink.text()).toContain("Cancel Payment");
+    // Ensure template placeholders were replaced.
+    expect(html).not.toContain("%%urlSuccess%%");
+    expect(html).not.toContain("%%urlCancel%%");
   });
 });
