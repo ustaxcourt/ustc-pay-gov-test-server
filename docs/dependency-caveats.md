@@ -53,7 +53,6 @@ changeset, and git history has the full write-ups of past entries.
 | `minimatch` GHSA-g3hv-75wg-m249 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
 | `minimatch` GHSA-c859-jr93-m5j4 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
 | `cheerio` chain (3 high, 7 moderate)                     | Accepted                        | `cheerio` is removed or updated      | 2026-12-28   |
-| Node 26.15.0 on the Lambda runtime (Dec 2026 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 26.15.0 | 2026-12-09   |
 
 ---
 
@@ -151,43 +150,6 @@ changeset, and git history has the full write-ups of past entries.
 - **Revisit:** remove this entry when `cheerio` is removed (proposed in PAY-515)
   or ships with the fixed versions.
 
-### Node.js 26.15.0 — deployed Lambda runtime, accepted 2026-12-09
-
-- **Advisories:** the
-  [December 2026 security release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
-  lists 17 CVEs affecting 26.x, patched in 26.15.0. High: CVE-2026-143941
-  (HTTP/2 `respondWithFD()` use-after-free), -143942 (TLS renegotiation keeps
-  `authorized: true`), -143943 (bracketed IPv6 skips IP SAN matching),
-  -143948 (PEM DEK-Info headers block the event loop). Medium: -143884 and
-  -143936 (HTTP/2), -144275 (proxy credentials in error messages), -143937,
-  -143938, -143940 and -143947 (TLS session/SNI/mTLS), -143946 (permission
-  model), -144276 and -144277 (`https.Agent` server identity checks skipped),
-  -143949 (`net.Server` `blockList`), -144283 (handlers run after
-  `socket.destroy()`). Low: -123873 (heap snapshots). The post doesn't map
-  CVEs to patch versions.
-- **Local dev and CI:** `.nvmrc` covers both; it moved to `26.15.0` in PAY-518.
-- **Why not fixable here:** the Lambdas run AWS-managed `nodejs26.x`
-  (`terraform/variables.tf`, `lambda_runtime`), so AWS picks the patch
-  version. See [Lessons](#lessons).
-- **Exposure:** the client-side TLS fixes matter (-143942, -143943, -144276,
-  -144277), because the Lambdas call S3 over Node's `https` agent through
-  `@aws-sdk/client-s3`. The HTTP/2 and TLS-server CVEs look unreachable: the
-  Lambdas sit behind AWS's front end and the local server is plain HTTP
-  Express. No permission model, Workers or heap snapshots are used.
-- **Why accepting is OK until AWS patches:** exploiting the client-side TLS
-  CVEs takes a malicious or impersonated TLS server. The only server the
-  Lambdas talk to is S3, through default `S3Client({ region: "us-east-1" })`
-  instances (`src/client/s3/getFile.ts`, `src/client/s3/saveFile.ts`): AWS's
-  regional hostname, no IPv6 literals, no custom agent or
-  `checkServerIdentity`. An attacker would need to sit inside AWS's network
-  path to S3.
-- **Not taken:** a container image or custom runtime would let us pick the
-  patch, but we'd own Node patching for good.
-- **Last reading:** pending. Read `process.version` after the PAY-518 deploy
-  with a temporary version-check Lambda on `nodejs26.x` (`INIT_START`
-  doesn't show the Node version), then update this entry.
-  - **Ticket:** _key to be added_ · **Owner:** _to be added_
-
 ---
 
 ## Lessons
@@ -227,12 +189,18 @@ Things that cost time once. Check them on every pass.
   become available. Updating `.nvmrc` does not update the deployed
   Lambda runtime's patch version. After relevant Node.js security
   releases, verify the deployed `process.version` and reassess any
-  outstanding runtime advisories.
+  outstanding runtime advisories. To read it, run a temporary Lambda
+  that returns `process.version`, and check that its `RuntimeVersionArn`
+  matches the deployed functions. `INIT_START` doesn't show the Node version.
 
 ---
 
 ## Removed
 
+- **Node.js 26.15.0 Lambda runtime advisories** (December 2026 security
+  release, 17 CVEs): accepted 2026-12-09 until AWS patched `nodejs26.x`.
+  Removed 2026-12-29 (PAY-524): a temporary Lambda on the same runtime build
+  as the deployed `soap-api` reported `v26.15.1`, which includes the fixes.
 - **GHSA-c6wh-w8c3-cv3g** `glob` (moderate): accepted 2026-12-09; the advisory
   range is now `>=14.0.0 <14.0.6`, which excludes our `13.0.7`. Removed
   2026-12-28 (PAY-524).
@@ -263,7 +231,8 @@ One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
 - **Week of 2026-12-28 (PAY-524):** `@aws-sdk/client-s3` 3.1198.0 and
   `fast-xml-parser` 5.12.2 floors plus in-range refresh; HashiCorp upgrades
   frozen and CI pinned to Terraform 1.17.3 (HCSEC-2026-64); accepted the
-  dev-only `cheerio` chain; GHSA-c6wh-w8c3-cv3g (`glob`) removed; TypeScript 7
+  dev-only `cheerio` chain; GHSA-c6wh-w8c3-cv3g (`glob`) removed; Lambda
+  runtime confirmed on Node 26.15.1, closing the Dec 2026 entry; TypeScript 7
   still blocked by `ts-jest`.
 
 - **Week of 2026-12-07 (PAY-518):** `@aws-sdk/client-s3` 3.1187.0 plus
