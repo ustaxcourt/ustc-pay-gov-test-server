@@ -14,5 +14,8 @@ PAY-524: dependency updates for the week of 2026-12-28.
   `ts-jest`.
 - Pin Terraform to `1.17.3` in CI and pause HashiCorp upgrades (HCSEC-2026-64).
   No infrastructure changes.
-- Accept the dev-only `cheerio` advisories and drop GHSA-c6wh-w8c3-cv3g
-  (`glob`), which no longer applies. See `docs/dependency-caveats.md`.
+- Remove the dev-only `cheerio` dependency, which clears three high advisories
+  in `domutils` and `parse5`: GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and
+  GHSA-wp8c-jm64-5g84.
+- Drop the GHSA-c6wh-w8c3-cv3g (`glob`) entry, which no longer applies. See
+  `docs/dependency-caveats.md`.

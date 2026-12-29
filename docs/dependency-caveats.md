@@ -52,7 +52,6 @@ changeset, and git history has the full write-ups of past entries.
 | `glob` GHSA-qxr8-q827-836c (moderate)                    | Accepted                        | Jest moves to `glob@>=14.0.6`        | 2026-12-28   |
 | `minimatch` GHSA-g3hv-75wg-m249 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
 | `minimatch` GHSA-c859-jr93-m5j4 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
-| `cheerio` chain (3 high, 7 moderate)                     | Accepted                        | `cheerio` is removed or updated      | 2026-12-28   |
 
 ---
 
@@ -128,27 +127,6 @@ changeset, and git history has the full write-ups of past entries.
   repository-controlled glob configuration.
 - **Revisit:** together with GHSA-g3hv-75wg-m249 when Jest moves to a
   `glob`/`minimatch` version that includes the fix.
-
-### `cheerio@1.2.0` chain — domutils, parse5, css-what, accepted 2026-12-28
-
-- **High:** GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (`domutils`, fixed in
-  `4.1.0`), GHSA-wp8c-jm64-5g84 (`parse5`, fixed in `8.1.1`).
-- **Moderate:** GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj
-  and GHSA-pvqx-4ghw-x6gp (`domutils`, fixed in `4.1.0`); GHSA-4x64-245j-54h4,
-  GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (`css-what`, fixed in `8.1.0`).
-- **Impact:** mostly denial of service from crafted HTML or CSS selectors.
-- **Chain (dev-only):** `cheerio`, imported only by
-  `src/useCases/showPayPage.test.ts`.
-- **Not reachable:** that test parses this repository's own pay page with
-  selectors written in the test.
-- **Why not an override:** `cheerio@1.2.0` is the latest release and still asks
-  for `domutils ^3` and `parse5 ^7`. The fixed versions are newer majors and
-  ESM-only, and haven't been checked against `cheerio` or our CommonJS Jest
-  setup.
-- **Effect on CI:** the PR Validate `audit` job fails while this is open. It
-  isn't a required check.
-- **Revisit:** remove this entry when `cheerio` is removed (proposed in PAY-515)
-  or ships with the fixed versions.
 
 ---
 
@@ -230,10 +208,10 @@ One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
 
 - **Week of 2026-12-28 (PAY-524):** `@aws-sdk/client-s3` 3.1198.0 and
   `fast-xml-parser` 5.12.2 floors plus in-range refresh; HashiCorp upgrades
-  frozen and CI pinned to Terraform 1.17.3 (HCSEC-2026-64); accepted the
-  dev-only `cheerio` chain; GHSA-c6wh-w8c3-cv3g (`glob`) removed; Lambda
-  runtime confirmed on Node 26.15.1, closing the Dec 2026 entry; TypeScript 7
-  still blocked by `ts-jest`.
+  frozen and CI pinned to Terraform 1.17.3 (HCSEC-2026-64); dev-only
+  `cheerio` removed (3 high advisories in `domutils` and `parse5`);
+  GHSA-c6wh-w8c3-cv3g (`glob`) removed; Lambda runtime confirmed on Node
+  26.15.1, closing the Dec 2026 entry; TypeScript 7 still blocked by `ts-jest`.
 
 - **Week of 2026-12-07 (PAY-518):** `@aws-sdk/client-s3` 3.1187.0 plus
   in-range refresh; `.nvmrc` → 26.15.0 for the Dec 2026 Node security
