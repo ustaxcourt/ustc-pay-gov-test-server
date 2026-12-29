@@ -46,12 +46,13 @@ changeset, and git history has the full write-ups of past entries.
 
 | Item                                                     | Kind                            | Revisit when                         | Last checked |
 | -------------------------------------------------------- | ------------------------------- | ------------------------------------ | ------------ |
-| TypeScript 6 → 7                                         | Deferred                        | `ts-jest` accepts TypeScript 7       | 2026-12-09   |
-| `babel-plugin-istanbul`, `test-exclude`                  | Override                        | Jest bumps them itself               | 2026-12-09   |
-| `glob` GHSA-qxr8-q827-836c (moderate)                    | Accepted                        | Jest moves to `glob@>=14.0.6`        | 2026-12-09   |
-| `glob` GHSA-c6wh-w8c3-cv3g (moderate)                    | Accepted                        | With `glob`                          | 2026-12-09   |
-| `minimatch` GHSA-g3hv-75wg-m249 (moderate)               | Accepted                        | With `glob`                          | 2026-12-09   |
-| `minimatch` GHSA-c859-jr93-m5j4 (moderate)               | Accepted                        | With `glob`                          | 2026-12-09   |
+| TypeScript 6 → 7                                         | Deferred                        | `ts-jest` accepts TypeScript 7       | 2026-12-28   |
+| HashiCorp upgrades (CLI, providers, `setup-terraform`)   | Deferred                        | HashiCorp lifts HCSEC-2026-64 advice | 2026-12-28   |
+| `babel-plugin-istanbul`, `test-exclude`                  | Override                        | Jest bumps them itself               | 2026-12-28   |
+| `glob` GHSA-qxr8-q827-836c (moderate)                    | Accepted                        | Jest moves to `glob@>=14.0.6`        | 2026-12-28   |
+| `minimatch` GHSA-g3hv-75wg-m249 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
+| `minimatch` GHSA-c859-jr93-m5j4 (moderate)               | Accepted                        | With `glob`                          | 2026-12-28   |
+| `cheerio` chain (3 high, 7 moderate)                     | Accepted                        | `cheerio` is removed or updated      | 2026-12-28   |
 | Node 26.15.0 on the Lambda runtime (Dec 2026 advisories) | Accepted, **follow-up pending** | Deployed `process.version` ≥ 26.15.0 | 2026-12-09   |
 
 ---
@@ -60,11 +61,23 @@ changeset, and git history has the full write-ups of past entries.
 
 ### TypeScript 6.x → 7.x (deferred 2026-09-17)
 
-- **Current:** `^6.0.3`. **Latest:** `7.0.2`.
-- **Why:** `ts-jest` (latest `29.4.15`) declares peer `typescript >=4.3 <7`,
+- **Current:** `^6.0.3`. **Latest:** `7.1.2`.
+- **Why:** `ts-jest` (latest `29.4.16`) declares peer `typescript >=4.3 <7`,
   so TypeScript 7 would put the whole Jest suite on an unsupported pairing.
 - **When unblocked:** this is a compiler major with a test-runner change, so
   it gets its own ticket. Cut it and flag the PO.
+
+### HashiCorp upgrades (deferred 2026-12-28)
+
+- **Frozen at:** Terraform CLI `1.17.3` in CI, `setup-terraform` v4.0.1 (pinned
+  by commit), AWS provider `6.75.0`, `archive` `2.8.1`, `random` `3.9.1`. All
+  were the latest releases on 2026-12-28, so nothing is behind yet.
+- **Why:** [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844),
+  a HashiCorp CI security incident, advises pausing automated upgrades and
+  pinning versions. CI used `~1.17.0`, which picks up new patches on its own,
+  and `deploy.yml` applies without a manual step.
+- **Until lifted:** don't run `terraform init -upgrade` or move these pins.
+- **Owner:** _to be added_
 
 ---
 
@@ -98,17 +111,6 @@ changeset, and git history has the full write-ups of past entries.
 - **Not reachable:** all patterns originate from repository-controlled Jest
   configuration. No caller passes untrusted glob patterns.
 
-### GHSA-c6wh-w8c3-cv3g — glob@13.x (moderate), accepted 2026-12-09
-
-- **Advisory:** an absolute `ignore` pattern is silently bypassed when the
-  `root`/`cwd` path contains braces. Fixed in `14.0.6`.
-- **Chain (dev-only):** the same Jest set as GHSA-qxr8-q827-836c.
-- **Not reachable:** Jest's `root`/`cwd` is the repository checkout and its
-  `ignore` patterns come from repository config. Nothing passes an untrusted
-  path or pattern.
-- **Revisit:** with GHSA-qxr8-q827-836c; one Jest move to `glob@>=14.0.6`
-  closes both.
-
 ### GHSA-g3hv-75wg-m249 — minimatch@10.x (moderate), accepted 2026-11-10
 
 - **Advisory:** a crafted pattern can blow up brace expansion (DoS). Fixed in
@@ -127,6 +129,27 @@ changeset, and git history has the full write-ups of past entries.
   repository-controlled glob configuration.
 - **Revisit:** together with GHSA-g3hv-75wg-m249 when Jest moves to a
   `glob`/`minimatch` version that includes the fix.
+
+### `cheerio@1.2.0` chain — domutils, parse5, css-what, accepted 2026-12-28
+
+- **High:** GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (`domutils`, fixed in
+  `4.1.0`), GHSA-wp8c-jm64-5g84 (`parse5`, fixed in `8.1.1`).
+- **Moderate:** GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj
+  and GHSA-pvqx-4ghw-x6gp (`domutils`, fixed in `4.1.0`); GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (`css-what`, fixed in `8.1.0`).
+- **Impact:** mostly denial of service from crafted HTML or CSS selectors.
+- **Chain (dev-only):** `cheerio`, imported only by
+  `src/useCases/showPayPage.test.ts`.
+- **Not reachable:** that test parses this repository's own pay page with
+  selectors written in the test.
+- **Why not an override:** `cheerio@1.2.0` is the latest release and still asks
+  for `domutils ^3` and `parse5 ^7`. The fixed versions are newer majors and
+  ESM-only, and haven't been checked against `cheerio` or our CommonJS Jest
+  setup.
+- **Effect on CI:** the PR Validate `audit` job fails while this is open. It
+  isn't a required check.
+- **Revisit:** remove this entry when `cheerio` is removed (proposed in PAY-515)
+  or ships with the fixed versions.
 
 ### Node.js 26.15.0 — deployed Lambda runtime, accepted 2026-12-09
 
@@ -188,7 +211,13 @@ Things that cost time once. Check them on every pass.
   Verified on 17.4.2 and 18.0.0.
 - **Terraform CLI moves:** change both stacks' `required_version`, the two CI
   `terraform_version` pins and the two READMEs together. When 1.18 ships,
-  check its changelog for breaking changes first.
+  check its changelog for breaking changes first. The CI pins are exact (since
+  2026-12-28), so a patch release also needs a deliberate edit in
+  `deploy.yml` and `pr-validate.yml`.
+- **`soap` has no automated coverage.** Its only user,
+  `test/integration/transaction-soap.test.ts`, is skipped, and our WSDL fixture
+  defines no operations for a client to call. Green tests say nothing about a
+  `soap` bump.
 - **Runtime bumps deploy:** `terraform/build.sh` bundles runtime dependencies
   into the Lambdas, so bumping one changes `source_code_hash`, and the deploy
   does a real apply. Keep the esbuild `--target` and Terraform
@@ -204,6 +233,9 @@ Things that cost time once. Check them on every pass.
 
 ## Removed
 
+- **GHSA-c6wh-w8c3-cv3g** `glob` (moderate): accepted 2026-12-09; the advisory
+  range is now `>=14.0.0 <14.0.6`, which excludes our `13.0.7`. Removed
+  2026-12-28 (PAY-524).
 - **GHSA-gcqx-w48m-w2h4** `deepmerge` (low): accepted 2026-11-10; GitHub
   withdrew the advisory 2026-11-16, and `npm audit` no longer reports it.
   Removed 2026-12-09 (PAY-518).
@@ -227,6 +259,12 @@ Things that cost time once. Check them on every pass.
 ## History
 
 One line per pass. See each pass's changeset and `CHANGELOG.md` for details.
+
+- **Week of 2026-12-28 (PAY-524):** `@aws-sdk/client-s3` 3.1198.0 and
+  `fast-xml-parser` 5.12.2 floors plus in-range refresh; HashiCorp upgrades
+  frozen and CI pinned to Terraform 1.17.3 (HCSEC-2026-64); accepted the
+  dev-only `cheerio` chain; GHSA-c6wh-w8c3-cv3g (`glob`) removed; TypeScript 7
+  still blocked by `ts-jest`.
 
 - **Week of 2026-12-07 (PAY-518):** `@aws-sdk/client-s3` 3.1187.0 plus
   in-range refresh; `.nvmrc` → 26.15.0 for the Dec 2026 Node security
