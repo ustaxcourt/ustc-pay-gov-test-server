@@ -40,26 +40,25 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "fast-xml-parser": "^5.12.0",
+    "fast-xml-parser": "^5.12.2",
     "lodash": "^4.18.1",
     "luxon": "^3.7.2"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
-    "@types/aws-lambda": "^8.10.162",
+    "@changesets/cli": "^3.2.0",
+    "@types/aws-lambda": "^8.10.166",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/lodash": "^4.17.28",
     "@types/luxon": "^3.7.5",
-    "cheerio": "^1.2.0",
     "concurrently": "10.1.0",
     "esbuild": "^0.28.2",
     "jest": "^30.5.2",
-    "soap": "^1.14.2",
-    "ts-jest": "^29.4.15",
+    "soap": "^1.16.0",
+    "ts-jest": "^29.4.16",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
   },
