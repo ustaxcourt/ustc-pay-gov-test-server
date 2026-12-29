@@ -1,6 +1,6 @@
 {
   "name": "@ustaxcourt/ustc-pay-gov-test-server",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "USTC Pay.gov test server",
   "main": "dist/index.js",
   "repository": {
